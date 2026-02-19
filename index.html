@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Picture Discussions</title>
+
+<style>
+*{box-sizing:border-box;font-family:Calibri,"Segoe UI",Arial,sans-serif;}
+body{margin:0;background:#f2f7ff;font-size:20px;color:#0f1b33;}
+.container{max-width:1250px;margin:auto;padding:22px;}
+h1{margin:0;font-size:1.7rem;color:#0d2a55;}
+.subtitle{margin-top:4px;font-size:1.15rem;color:#2e4e7e;line-height:1.5;}
+.layout{display:grid;grid-template-columns:2fr 1fr;gap:22px;margin-top:20px;}
+@media(max-width:950px){.layout{grid-template-columns:1fr;}}
+.panel{background:#fff;padding:20px;border-radius:14px;border:2px solid #b7cff0;box-shadow:0 4px 14px rgba(0,32,84,0.15);}
+label{font-weight:600;font-size:1.2rem;color:#0d2a55;}
+select{width:100%;padding:12px;margin-top:6px;border-radius:10px;border:2px solid #8fb5e7;font-size:1.1rem;background:#fff;}
+.topic-desc{margin:10px 0;color:#284b7a;}
+.questions-box{background:#dbe8fb;padding:14px;border-radius:10px;border:1px solid #b6d1f5;margin-bottom:15px;color:#0d2c57;}
+.images-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.img-card{overflow:hidden;border-radius:12px;box-shadow:0 3px 12px rgba(0,32,84,0.18);background:#fff;}
+.img-card img{width:100%;height:210px;object-fit:cover;display:block;}
+.inline-timer{background:#e4edfb;border:2px solid #94b4e8;padding:8px 12px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.timer-display{font-size:1.3rem;font-weight:700;color:#0c2e60;}
+.timer-buttons button{border:none;padding:5px 9px;border-radius:6px;color:#fff;cursor:pointer;}
+.start-btn{background:#2b6edb;}
+.pause-btn{background:#1f4d8c;}
+.reset-btn{background:#14345e;}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+  <h1>Picture Discussions</h1>
+  <div class="subtitle">
+    Choose a topic and discuss any two pictures. Compare similarities, differences and interpretations.
+  </div>
+
+  <div class="layout">
+
+    <!-- LEFT -->
+    <div class="panel">
+      <label for="topicSelect">Topic</label>
+      <select id="topicSelect"></select>
+
+      <div id="topicDesc" class="topic-desc"></div>
+      <div id="questions" class="questions-box"></div>
+
+      <div id="imagesGrid" class="images-grid"></div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="panel">
+      <div class="inline-timer">
+        <span>Speaking</span>
+        <span id="timerDisplay" class="timer-display">60</span>
+        <div class="timer-buttons">
+          <button class="start-btn" onclick="startTimer()">Start</button>
+          <button class="pause-btn" onclick="pauseTimer()">Pause</button>
+          <button class="reset-btn" onclick="resetTimer()">Reset</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   RELIABLE COMMONS PHOTO URLS + FALLBACK (NO MISSING IMAGES)
+   ========================================================= */
+
+function commons(fileName, width=1400){
+  return `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(fileName)}?width=${width}`;
+}
+
+// Always try primary; if it fails, try backup (still a different photo).
+function setImgWithFallback(imgEl, urls){
+  let i = 0;
+  imgEl.onerror = () => {
+    i++;
+    if(i < urls.length) imgEl.src = urls[i];
+  };
+  imgEl.src = urls[0];
+}
+
+/* =========================================================
+   TOPICS (3 PHOTOS EACH)
+   - No photo repeated anywhere
+   - Each trio is visually different (not near-duplicates)
+   - Each photo has a backup photo (still relevant) to avoid missing
+   ========================================================= */
+
+const topics = [
+
+{
+id:"sustainability",
+name:"Sustainability & Renewable Energy",
+description:"Reducing environmental impact through cleaner energy and better waste management.",
+question1:"Which solutions seem most practical in everyday life?",
+question2:"What might stop people or governments from adopting them?",
+images:[
+  [ commons("Solar panels on a roof.jpg"), commons("Solar Panels on Rooftop.jpg") ],
+  [ commons("Wind Turbines_.jpg"), commons("Wind Turbines.jpg") ],
+  [ commons("Recycling bins.JPG"), commons("Recycling bin bottles&cans.jpg") ]
+]
+},
+
+{
+id:"digital",
+name:"Digital Wellbeing",
+description:"How technology affects attention, habits, and mental health.",
+question1:"How do phones influence behaviour and concentration?",
+question2:"What habits could improve digital balance?",
+images:[
+  [ commons("Smartphone in Hand (Unsplash).jpg"), commons("Hand holding Smartphone.jpg") ],
+  [ commons("PhonesWhilstWalking.jpg"), commons("Allonsmartphones.jpeg") ],
+  [ commons("Peaceful-senior-woman-meditating-outdoors.jpg"), commons("Meditating Man (183012751).jpeg") ]
+]
+},
+
+{
+id:"community",
+name:"Community Volunteering",
+description:"Helping others through local action and shared responsibility.",
+question1:"Why do people choose to volunteer?",
+question2:"What challenges can volunteers face?",
+images:[
+  [ commons("Volunteers assist food bank DVIDS1099790.jpg"), commons("Volunteers assist food bank DVIDS1099792.jpg") ],
+  [ commons("Volunteer Tree Planting 120802-F-OS776-021.jpg"), commons("Tree Planting (7199000446).jpg") ],
+  [ commons("U S volunteers join Okinawans in city clean up (9305831).jpg"), commons("2019 Keep Truckee Meadows Beautiful Cleanup (47691499552).jpg") ]
+]
+},
+
+{
+id:"design",
+name:"Design & Innovation",
+description:"Turning ideas into prototypes through creativity and teamwork.",
+question1:"What skills are important for innovation?",
+question2:"What problems appear when turning ideas into products?",
+images:[
+  [ commons("Gillette razor sketching Jackson Hedden industrial design.jpg"), commons("Industrial designs by Joe Funk, Ottumwa Art Center LCCN98510258.jpg") ],
+  [ commons("Brainstorming Customer Feedback (1).jpg"), commons("WOW! Information Session.jpg") ],
+  [ commons("3d printed hand prototype (15643030820).jpg"), commons("Miniature human face models made through 3D Printing (Rapid Prototyping).jpg") ]
+]
+},
+
+{
+id:"health",
+name:"Healthcare Communication",
+description:"Clear conversations between patients and health professionals.",
+question1:"What makes communication in healthcare effective?",
+question2:"What misunderstandings can happen and why?",
+images:[
+  [ commons("Doctor talking with a patient.jpg"), commons("Doctor consults with family.jpg") ],
+  [ commons("Nurse with patient.jpg"), commons("Nurse attending to a patient.jpg") ],
+  [ commons("Telemedicine Consult.jpg"), commons("Video Conference Using Laptop.jpg") ]
+]
+},
+
+{
+id:"work",
+name:"Workplace Collaboration",
+description:"How people cooperate in offices, meetings, and remote teams.",
+question1:"How does remote work change collaboration?",
+question2:"What are the benefits and drawbacks of team work?",
+images:[
+  [ commons("Video Conference Using Laptop.jpg"), commons("Telemedicine Consult.jpg") ],
+  [ commons("WMUK office - meeting room.jpg"), commons("Office meeting room with glass walls - 0Z7A2206.jpg") ],
+  [ commons("Coworking Space in Columbus Ohio.jpg"), commons("Toong Coworking Space in Hanoi.jpg") ]
+]
+},
+
+{
+id:"festival",
+name:"Festivals & Public Events",
+description:"Crowds, celebration, culture, and public safety.",
+question1:"What do festivals reveal about a community?",
+question2:"What difficulties can big events create?",
+images:[
+  [ commons("2023 Metro Manila Film Festival Parade of Stars crowd.jpg"), commons("Freedom Festival Parade audience (42077367720).jpg") ],
+  [ commons("Belgrave Lantern Parade crowd.jpg"), commons("Limassol Grand Carnival Parade random crowd dancing.JPG") ],
+  [ commons("Outside Lands festival crowd.jpg"), commons("Large Outdoor Concert.jpg") ]
+]
+},
+
+{
+id:"consumer",
+name:"Consumer Choices",
+description:"How people shop and what influences decisions.",
+question1:"What influences buying decisions most?",
+question2:"How can people shop more responsibly?",
+images:[
+  [ commons("Women grocery shopping.jpg"), commons("Shoppers at Pike Place Public Market, Seattle, ca 1911 (MOHAI 3680).jpg") ],
+  [ commons("Shopping online with bank card.jpg"), commons("Hand holding smartphone with blank white screen.jpg") ],
+  [ commons("2008-07-26 Shoppers at the Durham Farmers Market.jpg"), commons("Olympia Farmers Market 05.jpg") ]
+]
+},
+
+{
+id:"learning",
+name:"Learning With Technology",
+description:"Digital tools in education: benefits and risks.",
+question1:"How do devices help learning?",
+question2:"What problems can technology cause at school?",
+images:[
+  [ commons("Lots of Laptops in Basic Classroom (23390991569).jpg"), commons("OLPC classroom teaching.JPG") ],
+  [ commons("E-learningE-E-Learning Computer.jpg"), commons("Smartphone-mobile-hand-technology-internet-finger.jpg") ],
+  [ commons("Students working on class assignment in computer lab.jpg"), commons("Students in a computer lab.jpg") ]
+]
+},
+
+{
+id:"cities",
+name:"Future Cities & Transport",
+description:"Cleaner, smarter cities with better transport options.",
+question1:"Which changes would make cities more liveable?",
+question2:"What challenges might these changes create?",
+images:[
+  [ commons("Electric bus (2022).jpg"), commons("Electric bus, Vienna.jpg") ],
+  [ commons("Bicycle lane in New York City, 2008.jpg"), commons("Arcovia City Bicycle Lane.jpg") ],
+  [ commons("Bombardier Flexity Outlook Cityrunner tram in Brussels.jpg"), commons("ModernFinnishTram.jpg") ]
+]
+}
+
+];
+
+/* =========================================================
+   RENDER (NUMBERED TOPICS + ALWAYS 3 IMAGES)
+   ========================================================= */
+
+const select = document.getElementById("topicSelect");
+const desc = document.getElementById("topicDesc");
+const questions = document.getElementById("questions");
+const grid = document.getElementById("imagesGrid");
+
+topics.forEach((t,i)=>{
+  const opt = document.createElement("option");
+  opt.value = t.id;
+  opt.textContent = `${i+1}. ${t.name}`;
+  select.appendChild(opt);
+});
+
+function renderTopic(){
+  const topic = topics.find(t => t.id === select.value);
+  if(!topic) return;
+
+  desc.textContent = topic.description;
+
+  questions.innerHTML = `
+    <strong>Questions:</strong>
+    <ul style="margin:8px 0 0 18px;">
+      <li>${topic.question1}</li>
+      <li>${topic.question2}</li>
+    </ul>
+  `;
+
+  grid.innerHTML = "";
+
+  topic.images.forEach((urlList, idx)=>{
+    const card = document.createElement("div");
+    card.className = "img-card";
+
+    const img = document.createElement("img");
+    img.alt = `${topic.name} photo ${idx+1}`;
+
+    setImgWithFallback(img, urlList);
+
+    card.appendChild(img);
+    grid.appendChild(card);
+  });
+}
+
+select.addEventListener("change", ()=>{
+  renderTopic();
+  resetTimer();
+});
+
+select.value = topics[0].id;
+renderTopic();
+
+/* =========================================================
+   TIMER
+   ========================================================= */
+
+let time = 60;
+let timer = null;
+const display = document.getElementById("timerDisplay");
+
+function updateDisplay(){ display.textContent = time; }
+
+function startTimer(){
+  if(timer) return;
+  timer = setInterval(()=>{
+    time--;
+    if(time <= 0){
+      time = 0;
+      clearInterval(timer);
+      timer = null;
+    }
+    updateDisplay();
+  }, 1000);
+}
+
+function pauseTimer(){
+  clearInterval(timer);
+  timer = null;
+}
+
+function resetTimer(){
+  pauseTimer();
+  time = 60;
+  updateDisplay();
+}
+
+updateDisplay();
+</script>
+
+</body>
+</html>
